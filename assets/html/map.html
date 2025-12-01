@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Firebase & Leaflet Map</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        #map {
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+
+    <script>
+        // --- FIREBASE CONFIG ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCmzVT47V9C-Aiu3kawYrLAMBLHLIgsnyg",
+            authDomain: "reactnative-2025-6fced.firebaseapp.com",
+            databaseURL: "https://reactnative-2025-6fced-default-rtdb.firebaseio.com",
+            projectId: "reactnative-2025-6fced",
+            storageBucket: "reactnative-2025-6fced.appspot.com",
+            messagingSenderId: "951504180513",
+            appId: "1:951504180513:web:4fade7e3e831c7efa29a60",
+        };
+
+        // Init Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+
+        // --- LEAFLET MAP ---
+        const map = L.map('map').setView([-7.7956, 110.3695], 13);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors",
+        }).addTo(map);
+
+
+        // --- DATABASE REFERENCE ---
+        const pointsRef = database.ref("/points");
+
+
+        // --- DELETE LOCATION FUNCTION ---
+        function deletePoint(key) {
+            if (confirm("Yakin ingin menghapus lokasi ini?")) {
+                pointsRef.child(key).remove()
+                    .then(() => location.reload())
+                    .catch((err) => console.log("Delete error:", err));
+            }
+        }
+
+
+        // --- READ & DISPLAY MARKERS ---
+        pointsRef.on("value", (snapshot) => {
+            const data = snapshot.val();
+
+            if (!data) {
+                console.log("Tidak ada data.");
+                return;
+            }
+
+            Object.keys(data).forEach((key) => {
+                const point = data[key];
+
+                if (!point.coordinates) return;
+
+                // Parse "lat,lng"
+                const coords = point.coordinates.split(",").map((item) => parseFloat(item.trim()));
+
+                if (coords.length !== 2 || isNaN(coords[0]) || isNaN(coords[1])) {
+                    console.log("Format koordinat salah:", point.coordinates);
+                    return;
+                }
+
+                // Tambah marker
+                const marker = L.marker(coords).addTo(map);
+
+                // Popup content (PERBAIKAN: pakai variable popup, tidak typo)
+                const popup = `
+                    <b>${point.name}</b><br>
+                    Koordinat: ${point.coordinates}<br><br>
+                    <button onclick="deletePoint('${key}')" 
+                        style="padding:6px 12px; background:red; color:white; border:none; border-radius:4px; cursor:pointer;">
+                        Hapus
+                    </button>
+                `;
+
+                marker.bindPopup(popup);
+            });
+
+        }, (error) => {
+            console.log("Read failed:", error);
+        });
+
+    </script>
+
+</body>
+
+</html>
